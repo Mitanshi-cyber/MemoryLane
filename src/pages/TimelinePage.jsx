@@ -3,8 +3,10 @@ import { Calendar, MapPin, Plus } from 'lucide-react'
 import AppLayout from '../layouts/AppLayout'
 import Badge from '../components/ui/Badge'
 import Button from '../components/ui/Button'
+import EmptyState from '../components/ui/EmptyState'
 import { useMemories } from '../hooks/useMemories'
 import { formatFullDate } from '../utils/formatDate'
+import { getMediaCrossOrigin } from '../services/api'
 
 export default function TimelinePage() {
   const { memories, openMemoryDetail, openAddModal } = useMemories()
@@ -33,7 +35,15 @@ export default function TimelinePage() {
           </Button>
         </div>
 
-        {groupedByYear.map(([year, items]) => (
+        {groupedByYear.length === 0 ? (
+          <EmptyState
+            icon={Calendar}
+            title="Your timeline is waiting"
+            description="Add a memory and it will find its place in your personal timeline."
+            actionLabel="Add Your First Memory"
+            onAction={openAddModal}
+          />
+        ) : groupedByYear.map(([year, items]) => (
           <section key={year} className="space-y-4">
             <div className="flex items-center gap-3">
               <span className="rounded-full bg-lavender-soft px-4 py-1 text-sm font-extrabold text-violet-brand">
@@ -57,6 +67,7 @@ export default function TimelinePage() {
                   <div className="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-2xl bg-cream-deep sm:w-44">
                     <img
                       src={memory.coverImage}
+                      crossOrigin={getMediaCrossOrigin(memory.coverImage)}
                       alt={memory.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />

@@ -7,17 +7,20 @@
  *   - memoryBooks   -> editable multi-page Memory Books table (references mediaIds)
  */
 
-const KEYS = {
-  memories: 'memorylane_memories_v2',
-  galleryMedia: 'memorylane_gallery_media_v2',
-  memoryBooks: 'memorylane_books_v2',
-}
-
 const IDB_NAME = 'memorylane-media-db'
 const IDB_STORE = 'original-media-blobs'
 const IDB_VERSION = 1
 
 let dbPromise = null
+
+function getScopedKeys(userId) {
+  const scope = encodeURIComponent(userId)
+  return {
+    memories: `memorylane_${scope}_memories_v3`,
+    galleryMedia: `memorylane_${scope}_gallery_media_v3`,
+    memoryBooks: `memorylane_${scope}_books_v3`,
+  }
+}
 
 function openMediaDB() {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null)
@@ -101,20 +104,21 @@ export function saveJSON(key, value) {
   }
 }
 
-export function loadPersistedState() {
+export function loadPersistedState(userId) {
+  const keys = getScopedKeys(userId)
   return {
-    memories: loadJSON(KEYS.memories, null),
-    galleryMedia: loadJSON(KEYS.galleryMedia, null),
-    memoryBooks: loadJSON(KEYS.memoryBooks, null),
+    memories: loadJSON(keys.memories, null),
+    galleryMedia: loadJSON(keys.galleryMedia, null),
+    memoryBooks: loadJSON(keys.memoryBooks, null),
   }
 }
 
-export function persistMemories(memories) {
+export function persistMemories(userId, memories) {
   // Store pure metadata (mediaIds), never ephemeral blob URLs
-  saveJSON(KEYS.memories, memories)
+  saveJSON(getScopedKeys(userId).memories, memories)
 }
 
-export function persistGalleryMedia(galleryMedia) {
+export function persistGalleryMedia(userId, galleryMedia) {
   // Strip ephemeral runtime object URLs before saving metadata.
   // Bundled static asset URLs are restored from initial data on hydrate.
   const serializable = galleryMedia.map((item) => ({
@@ -128,9 +132,9 @@ export function persistGalleryMedia(galleryMedia) {
     isBundled: Boolean(item.isBundled),
     createdAt: item.createdAt,
   }))
-  saveJSON(KEYS.galleryMedia, serializable)
+  saveJSON(getScopedKeys(userId).galleryMedia, serializable)
 }
 
-export function persistMemoryBooks(memoryBooks) {
-  saveJSON(KEYS.memoryBooks, memoryBooks)
+export function persistMemoryBooks(userId, memoryBooks) {
+  saveJSON(getScopedKeys(userId).memoryBooks, memoryBooks)
 }

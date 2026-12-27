@@ -1,6 +1,7 @@
 import { Calendar, MapPin, Heart, Sparkles, ImagePlus, Film } from 'lucide-react'
 import { getBookTheme } from '../../utils/bookGenerator'
 import { formatFullDate } from '../../utils/formatDate'
+import { getMediaCrossOrigin } from '../../services/api'
 
 function MediaFrame({ item, caption, className = '', imgClassName = 'object-cover' }) {
   if (!item) {
@@ -20,6 +21,7 @@ function MediaFrame({ item, caption, className = '', imgClassName = 'object-cove
         <>
           <video
             src={item.url}
+            crossOrigin={getMediaCrossOrigin(item.url)}
             controls
             className={`h-full w-full bg-black ${imgClassName}`}
           />
@@ -31,6 +33,7 @@ function MediaFrame({ item, caption, className = '', imgClassName = 'object-cove
       ) : (
         <img
           src={item.url}
+          crossOrigin={getMediaCrossOrigin(item.url)}
           alt={caption || item.name || 'Memory photo'}
           className={`h-full w-full ${imgClassName}`}
         />

@@ -1,4 +1,5 @@
 import { CalendarHeart, ArrowRight } from 'lucide-react'
+import { getMediaCrossOrigin } from '../../services/api'
 
 export default function OnThisDayCard({ memory, onRelive }) {
   if (!memory) return null
@@ -46,6 +47,7 @@ export default function OnThisDayCard({ memory, onRelive }) {
           <div className="aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-cream-deep">
             <img
               src={memory.coverImage}
+              crossOrigin={getMediaCrossOrigin(memory.coverImage)}
               alt={memory.title}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />

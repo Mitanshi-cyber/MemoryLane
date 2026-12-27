@@ -17,6 +17,7 @@ import StatPill from '../components/memories/StatPill'
 import MemoryCard from '../components/memories/MemoryCard'
 import CollectionCard from '../components/memories/CollectionCard'
 import OnThisDayCard from '../components/memories/OnThisDayCard'
+import EmptyState from '../components/ui/EmptyState'
 import { useMemories } from '../hooks/useMemories'
 import { useGreeting } from '../hooks/useGreeting'
 
@@ -35,8 +36,7 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('')
 
   const recentMemories = memories.slice(0, 3)
-  const revisitMemory =
-    memories.find((m) => m.isOnThisDay) || memories[memories.length - 1]
+  const revisitMemory = memories.find((memory) => memory.isOnThisDay) || null
 
   const handleSearchSubmit = (event) => {
     event.preventDefault()
@@ -128,7 +128,7 @@ export default function DashboardPage() {
               className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-violet-brand px-6 text-[14.5px] font-semibold text-white shadow-[var(--shadow-button)] transition-all duration-200 hover:bg-violet-hover hover:-translate-y-0.5 active:scale-[0.985]"
             >
               <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
-              <span>Add Memory</span>
+              <span>{memories.length === 0 ? 'Add Your First Memory' : 'Add Memory'}</span>
             </button>
           </div>
         </section>
@@ -145,25 +145,37 @@ export default function DashboardPage() {
                 Recently added memories
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/gallery')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-violet-brand transition-all hover:gap-1.5"
-            >
-              <span>View all</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            {recentMemories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/gallery')}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-violet-brand transition-all hover:gap-1.5"
+              >
+                <span>View all</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {recentMemories.map((memory) => (
-              <MemoryCard
-                key={memory.id}
-                memory={memory}
-                onSelect={openMemoryDetail}
-              />
-            ))}
-          </div>
+          {recentMemories.length === 0 ? (
+            <EmptyState
+              icon={Images}
+              title="Your memory journey starts here."
+              description="Capture your first special moment and keep it forever."
+              actionLabel="Add Your First Memory"
+              onAction={openAddModal}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {recentMemories.map((memory) => (
+                <MemoryCard
+                  key={memory.id}
+                  memory={memory}
+                  onSelect={openMemoryDetail}
+                />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Bottom split: Recent Collections + On This Day */}
@@ -192,16 +204,26 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {collections.map((collection) => (
-                <CollectionCard
-                  key={collection.id}
-                  collection={collection}
-                  count={getCollectionCount(collection.id)}
-                  onClick={() => navigate(`/collections?id=${collection.id}`)}
-                />
-              ))}
-            </div>
+            {collections.length === 0 ? (
+              <EmptyState
+                icon={FolderHeart}
+                title="Your collections are waiting"
+                description="Add a memory to start gathering the moments that matter to you."
+                actionLabel="Add Memory"
+                onAction={openAddModal}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {collections.map((collection) => (
+                  <CollectionCard
+                    key={collection.id}
+                    collection={collection}
+                    count={getCollectionCount(collection.id)}
+                    onClick={() => navigate(`/collections?id=${collection.id}`)}
+                  />
+                ))}
+              </div>
+            )}
           </section>
 
           <div className="flex flex-col justify-end xl:col-span-5">

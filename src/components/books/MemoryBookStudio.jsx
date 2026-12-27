@@ -23,6 +23,7 @@ import {
   PAGE_LAYOUTS,
   createBlankPage,
 } from '../../utils/bookGenerator'
+import { getMediaCrossOrigin } from '../../services/api'
 
 export default function MemoryBookStudio() {
   const { activeBook } = useMemories()
@@ -103,9 +104,12 @@ function MemoryBookStudioInner({ activeBook }) {
     }
   }
 
-  const handleSave = () => {
-    saveMemoryBook(draft)
-    setIsDirty(false)
+  const handleSave = async () => {
+    const saved = await saveMemoryBook(draft)
+    if (saved) {
+      setDraft(structuredClone(saved))
+      setIsDirty(false)
+    }
   }
 
   const handleToggleMediaOnPage = (mediaId) => {
@@ -520,6 +524,7 @@ function MemoryBookStudioInner({ activeBook }) {
                         <div className="flex items-center gap-2">
                           <img
                             src={item.url}
+                            crossOrigin={getMediaCrossOrigin(item.url)}
                             alt={item.name}
                             className="h-10 w-10 shrink-0 rounded-lg object-cover bg-cream-deep"
                           />
@@ -591,9 +596,19 @@ function MemoryBookStudioInner({ activeBook }) {
                           }`}
                         >
                           {item.type === 'video' ? (
-                            <video src={item.url} muted className="h-full w-full object-cover" />
+                            <video
+                              src={item.url}
+                              crossOrigin={getMediaCrossOrigin(item.url)}
+                              muted
+                              className="h-full w-full object-cover"
+                            />
                           ) : (
-                            <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
+                            <img
+                              src={item.url}
+                              crossOrigin={getMediaCrossOrigin(item.url)}
+                              alt={item.name}
+                              className="h-full w-full object-cover"
+                            />
                           )}
                           {active && (
                             <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-violet-brand text-white">

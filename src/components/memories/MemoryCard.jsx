@@ -3,6 +3,7 @@ import { ArrowRight, Calendar, MapPin, Film, Image as ImageIcon, Plus } from 'lu
 import Badge from '../ui/Badge'
 import { formatShortMonthYear } from '../../utils/formatDate'
 import { useMemories } from '../../hooks/useMemories'
+import { getMediaCrossOrigin } from '../../services/api'
 
 export default function MemoryCard({ memory, onSelect }) {
   const { addMediaToMemory } = useMemories()
@@ -48,6 +49,7 @@ export default function MemoryCard({ memory, onSelect }) {
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-cream-deep">
         <img
           src={memory.coverImage}
+          crossOrigin={getMediaCrossOrigin(memory.coverImage)}
           alt={memory.title}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"

@@ -1,4 +1,5 @@
 import { Users, Mountain, GraduationCap, Heart, FolderHeart } from 'lucide-react'
+import { getMediaCrossOrigin } from '../../services/api'
 
 const ICON_MAP = {
   users: Users,
@@ -19,6 +20,7 @@ export default function CollectionCard({ collection, count, onClick }) {
       <div className="aspect-square w-full overflow-hidden bg-cream-deep">
         <img
           src={collection.coverImage}
+          crossOrigin={getMediaCrossOrigin(collection.coverImage)}
           alt={collection.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"

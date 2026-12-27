@@ -14,6 +14,7 @@ import Modal from '../components/ui/Modal'
 import EmptyState from '../components/ui/EmptyState'
 import { useMemories } from '../hooks/useMemories'
 import { getBookTheme } from '../utils/bookGenerator'
+import { getMediaCrossOrigin } from '../services/api'
 
 export default function MemoryBooksPage() {
   const {
@@ -54,7 +55,7 @@ export default function MemoryBooksPage() {
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => (memories.length === 0 ? openAddModal() : setPickerOpen(true))}
             className="shrink-0"
           >
             <Plus className="h-4 w-4" strokeWidth={2.4} />
@@ -66,10 +67,16 @@ export default function MemoryBooksPage() {
         {memoryBooks.length === 0 ? (
           <EmptyState
             icon={BookOpen}
-            title="No Memory Books yet"
-            description="Choose any memory to automatically arrange its photos into a multi-page picture book."
-            actionLabel="Create Memory Book"
-            onAction={() => setPickerOpen(true)}
+            title={memories.length === 0 ? 'Your first Memory Book starts with a memory' : 'No Memory Books yet'}
+            description={
+              memories.length === 0
+                ? 'Capture a moment first, then turn its story and photos into a book.'
+                : 'Choose any memory to automatically arrange its photos into a multi-page picture book.'
+            }
+            actionLabel={memories.length === 0 ? 'Add Your First Memory' : 'Create Memory Book'}
+            onAction={() =>
+              memories.length === 0 ? openAddModal() : setPickerOpen(true)
+            }
           />
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -101,6 +108,7 @@ export default function MemoryBooksPage() {
                     {coverUrl ? (
                       <img
                         src={coverUrl}
+                        crossOrigin={getMediaCrossOrigin(coverUrl)}
                         alt={book.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -210,6 +218,7 @@ export default function MemoryBooksPage() {
               >
                 <img
                   src={memory.coverImage}
+                  crossOrigin={getMediaCrossOrigin(memory.coverImage)}
                   alt={memory.title}
                   className="h-16 w-20 shrink-0 rounded-xl object-cover bg-cream-deep"
                 />

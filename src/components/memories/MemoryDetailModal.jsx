@@ -21,6 +21,7 @@ import Button from '../ui/Button'
 import { useMemories } from '../../hooks/useMemories'
 import { formatFullDate } from '../../utils/formatDate'
 import { getBookTheme } from '../../utils/bookGenerator'
+import { getMediaCrossOrigin } from '../../services/api'
 
 export default function MemoryDetailModal() {
   const {
@@ -172,12 +173,14 @@ export default function MemoryDetailModal() {
                 {currentMedia.type === 'video' ? (
                   <video
                     src={currentMedia.url}
+                    crossOrigin={getMediaCrossOrigin(currentMedia.url)}
                     controls
                     className="max-h-[380px] w-full bg-black object-contain"
                   />
                 ) : (
                   <img
                     src={currentMedia.url}
+                    crossOrigin={getMediaCrossOrigin(currentMedia.url)}
                     alt={currentMedia.name || activeMemory.title}
                     className="max-h-[380px] w-full object-cover"
                   />
@@ -238,7 +241,12 @@ export default function MemoryDetailModal() {
                 >
                   {item.type === 'video' ? (
                     <>
-                      <video src={item.url} muted className="h-full w-full object-cover" />
+                      <video
+                        src={item.url}
+                        crossOrigin={getMediaCrossOrigin(item.url)}
+                        muted
+                        className="h-full w-full object-cover"
+                      />
                       <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
                         <Film className="h-4 w-4" />
                       </span>
@@ -246,6 +254,7 @@ export default function MemoryDetailModal() {
                   ) : (
                     <img
                       src={item.url}
+                      crossOrigin={getMediaCrossOrigin(item.url)}
                       alt={item.name || `Photo ${idx + 1}`}
                       className="h-full w-full object-cover"
                     />
@@ -333,12 +342,14 @@ export default function MemoryDetailModal() {
                   bookCoverMedia.type === 'video' ? (
                     <video
                       src={bookCoverMedia.url}
+                      crossOrigin={getMediaCrossOrigin(bookCoverMedia.url)}
                       muted
                       className="aspect-[4/3] w-full rounded-lg object-cover bg-black"
                     />
                   ) : (
                     <img
                       src={bookCoverMedia.url}
+                      crossOrigin={getMediaCrossOrigin(bookCoverMedia.url)}
                       alt={linkedBook.title}
                       className="aspect-[4/3] w-full rounded-lg object-cover bg-cream-deep"
                     />

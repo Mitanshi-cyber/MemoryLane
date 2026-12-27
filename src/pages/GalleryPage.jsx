@@ -6,6 +6,7 @@ import Badge from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
 import { useMemories } from '../hooks/useMemories'
 import { formatShortMonthYear } from '../utils/formatDate'
+import { getMediaCrossOrigin } from '../services/api'
 
 const FILTERS = [
   { id: 'all', label: 'All Media' },
@@ -92,8 +93,8 @@ export default function GalleryPage() {
           <EmptyState
             icon={filter === 'video' ? Film : Images}
             title={filter === 'video' ? 'No videos yet' : 'Your gallery is quiet'}
-            description="Upload original photos or videos using Add Memory to preserve them safely here."
-            actionLabel="Add Memory"
+            description="Add a memory with photos or videos to begin your original, personal media library."
+            actionLabel="Add Your First Memory"
             onAction={openAddModal}
           />
         ) : (
@@ -109,12 +110,14 @@ export default function GalleryPage() {
                   {item.type === 'video' ? (
                     <video
                       src={item.url}
+                      crossOrigin={getMediaCrossOrigin(item.url)}
                       muted
                       className="h-full w-full object-cover"
                     />
                   ) : (
                     <img
                       src={item.url}
+                      crossOrigin={getMediaCrossOrigin(item.url)}
                       alt={item.memory.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"

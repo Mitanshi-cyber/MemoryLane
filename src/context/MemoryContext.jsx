@@ -19,43 +19,82 @@ import {
   getAllMediaBlobs,
 } from '../services/storage'
 import { generateMemoryBook } from '../utils/bookGenerator'
+import { apiRequest, createMediaFormData } from '../services/api'
+import { authClient } from '../services/authClient'
 
-function hydrateInitialGallery() {
-  const { galleryMedia } = loadPersistedState()
-  if (!Array.isArray(galleryMedia) || galleryMedia.length === 0) {
-    return INITIAL_GALLERY_MEDIA
+const LOCAL_PREVIEW_USER = {
+  name: 'Friend',
+  fullName: 'Local preview',
+  email: '',
+  initials: 'LP',
+  avatar: null,
+}
+
+function hydrateInitialGallery(userId, demoMode) {
+  const { galleryMedia } = loadPersistedState(userId)
+  if (!Array.isArray(galleryMedia)) {
+    return demoMode ? INITIAL_GALLERY_MEDIA : []
   }
 
-  // Restore static bundled asset URLs immediately; IndexedDB blobs hydrate asynchronously
   return galleryMedia.map((item) => ({
     ...item,
-    url: item.isBundled ? BUNDLED_MEDIA_URLS[item.id] || null : null,
+    url: item.isBundled && demoMode ? BUNDLED_MEDIA_URLS[item.id] || null : null,
   }))
 }
 
-function hydrateInitialMemories() {
-  const { memories } = loadPersistedState()
-  if (!Array.isArray(memories) || memories.length === 0) {
-    return INITIAL_MEMORIES
-  }
-  return memories
+function hydrateInitialMemories(userId, demoMode) {
+  const { memories } = loadPersistedState(userId)
+  return Array.isArray(memories) ? memories : demoMode ? INITIAL_MEMORIES : []
 }
 
-function hydrateInitialBooks() {
-  const { memoryBooks } = loadPersistedState()
+function hydrateInitialBooks(userId, demoMode) {
+  const { memoryBooks } = loadPersistedState(userId)
   if (!Array.isArray(memoryBooks)) {
-    return INITIAL_MEMORY_BOOKS
+    return demoMode ? INITIAL_MEMORY_BOOKS : []
   }
   return memoryBooks
 }
 
-export function MemoryProvider({ children }) {
-  const [user, setUser] = useState(INITIAL_USER)
-  const [collections] = useState(INITIAL_COLLECTIONS)
-  const [rawMemories, setRawMemories] = useState(hydrateInitialMemories)
-  const [galleryMedia, setGalleryMedia] = useState(hydrateInitialGallery)
-  const [memoryBooks, setMemoryBooks] = useState(hydrateInitialBooks)
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS)
+export function MemoryProvider({
+  children,
+  userId = 'local-preview',
+  sessionUser = null,
+  demoMode = false,
+}) {
+  const storageUserId = demoMode ? 'demo' : userId
+  const isRemote = Boolean(userId && userId !== 'local-preview' && !demoMode)
+  const initialUser = demoMode
+    ? INITIAL_USER
+    : isRemote
+      ? {
+          name: sessionUser?.name?.trim().split(/\s+/)[0] || 'Friend',
+          fullName: sessionUser?.name || '',
+          email: sessionUser?.email || '',
+          initials: (sessionUser?.name || 'U').slice(0, 2).toUpperCase(),
+          avatar: sessionUser?.image || null,
+        }
+      : LOCAL_PREVIEW_USER
+  const [user, setUser] = useState(initialUser)
+  const [collections, setCollections] = useState(demoMode ? INITIAL_COLLECTIONS : [])
+  const [rawMemories, setRawMemories] = useState(() =>
+    isRemote ? [] : hydrateInitialMemories(storageUserId, demoMode),
+  )
+  const [galleryMedia, setGalleryMedia] = useState(() =>
+    isRemote ? [] : hydrateInitialGallery(storageUserId, demoMode),
+  )
+  const [memoryBooks, setMemoryBooks] = useState(() =>
+    isRemote ? [] : hydrateInitialBooks(storageUserId, demoMode),
+  )
+  const [notifications, setNotifications] = useState(
+    demoMode ? INITIAL_NOTIFICATIONS : [],
+  )
+  const [remoteStats, setRemoteStats] = useState({
+    totalMemories: 0,
+    adventures: 0,
+    memoryBooks: 0,
+  })
+  const [isLoading, setIsLoading] = useState(isRemote)
+  const [dataError, setDataError] = useState('')
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [activeMemoryId, setActiveMemoryId] = useState(null)
   const [activeMemoryTab, setActiveMemoryTab] = useState('media') // 'media' | 'book'
@@ -64,8 +103,56 @@ export function MemoryProvider({ children }) {
   const [toastMessage, setToastMessage] = useState('')
   const hasHydratedBlobsRef = useRef(false)
 
+  const applyWorkspace = useCallback((workspace) => {
+    setRawMemories(workspace.memories)
+    setGalleryMedia(workspace.media)
+    setMemoryBooks(workspace.memoryBooks)
+    setCollections(workspace.collections)
+    setRemoteStats(workspace.stats)
+    setDataError('')
+  }, [])
+
+  const refreshWorkspace = useCallback(async () => {
+    try {
+      const workspace = await apiRequest('/api/bootstrap')
+      applyWorkspace(workspace)
+      return workspace
+    } catch (error) {
+      setDataError(error.message)
+      return null
+    } finally {
+      setIsLoading(false)
+    }
+  }, [applyWorkspace])
+
+  const retryWorkspace = useCallback(() => {
+    setIsLoading(true)
+    refreshWorkspace()
+  }, [refreshWorkspace])
+
+  useEffect(() => {
+    if (!isRemote) return
+
+    let active = true
+    apiRequest('/api/bootstrap')
+      .then((workspace) => {
+        if (active) applyWorkspace(workspace)
+      })
+      .catch((error) => {
+        if (active) setDataError(error.message)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [applyWorkspace, isRemote, userId])
+
   // Hydrate uploaded original media Blobs from IndexedDB after refresh
   useEffect(() => {
+    if (isRemote) return
     if (hasHydratedBlobsRef.current) return
     hasHydratedBlobsRef.current = true
 
@@ -94,20 +181,23 @@ export function MemoryProvider({ children }) {
     return () => {
       cancelled = true
     }
-  }, [galleryMedia])
+  }, [galleryMedia, isRemote])
 
   // Persist the 3 independent stores separately
   useEffect(() => {
-    persistMemories(rawMemories)
-  }, [rawMemories])
+    if (isRemote) return
+    persistMemories(storageUserId, rawMemories)
+  }, [isRemote, rawMemories, storageUserId])
 
   useEffect(() => {
-    persistGalleryMedia(galleryMedia)
-  }, [galleryMedia])
+    if (isRemote) return
+    persistGalleryMedia(storageUserId, galleryMedia)
+  }, [galleryMedia, isRemote, storageUserId])
 
   useEffect(() => {
-    persistMemoryBooks(memoryBooks)
-  }, [memoryBooks])
+    if (isRemote) return
+    persistMemoryBooks(storageUserId, memoryBooks)
+  }, [isRemote, memoryBooks, storageUserId])
 
   // Fast media lookup map by id
   const mediaById = useMemo(() => {
@@ -137,17 +227,18 @@ export function MemoryProvider({ children }) {
           resolvedMedia[0] ||
           null
 
-        const fallbackCover =
-          BUNDLED_COLLECTION_COVERS[memory.collectionId] ||
-          BUNDLED_COLLECTION_COVERS['little-moments']
+        const fallbackCover = demoMode
+          ? BUNDLED_COLLECTION_COVERS[memory.collectionId] ||
+            BUNDLED_COLLECTION_COVERS['little-moments']
+          : null
 
         return {
           ...memory,
           media: resolvedMedia,
-          coverImage: coverItem?.url || fallbackCover,
+          coverImage: coverItem?.url || memory.coverImage || fallbackCover,
         }
       }),
-    [rawMemories, mediaById],
+    [demoMode, rawMemories, mediaById],
   )
 
   const activeMemory = useMemo(
@@ -207,7 +298,7 @@ export function MemoryProvider({ children }) {
       if (!isImage && !isVideo) continue
 
       const id = `med-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      const blobKey = `blob-${id}`
+      const blobKey = `blob-${storageUserId}-${id}`
       const url = file ? URL.createObjectURL(file) : entry.url
 
       if (file) {
@@ -229,10 +320,69 @@ export function MemoryProvider({ children }) {
     }
 
     return createdRecords
-  }, [])
+  }, [storageUserId])
 
   const addMemory = useCallback(
     async (payload) => {
+      if (isRemote) {
+        const { memory: createdMemory } = await apiRequest('/api/memories', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: payload.title,
+            description: payload.description || '',
+            date: payload.date,
+            location: payload.location || '',
+            category: payload.category || 'Everyday',
+            collectionId: payload.collectionId || null,
+            tags: payload.tags || [],
+          }),
+        })
+
+        const files = Array.from(payload.media || [])
+          .map((item) => item?.file || item)
+          .filter((file) => typeof Blob !== 'undefined' && file instanceof Blob)
+        let newMemory = createdMemory
+
+        if (files.length > 0) {
+          try {
+            const { media } = await apiRequest(
+              `/api/memories/${createdMemory.id}/media`,
+              { method: 'POST', body: createMediaFormData(files) },
+            )
+            const firstImage = media.find((item) => item.type === 'image')
+            newMemory = {
+              ...createdMemory,
+              media,
+              mediaIds: media.map((item) => item.id),
+              coverMediaId: firstImage?.id || media[0]?.id || null,
+              coverImage: firstImage?.url || media[0]?.url || null,
+              savedToGallery: media.length > 0,
+              isRecent: true,
+            }
+            setGalleryMedia((prev) => [...prev, ...media])
+          } catch (error) {
+            try {
+              await apiRequest(`/api/memories/${createdMemory.id}`, { method: 'DELETE' })
+            } catch (cleanupError) {
+              throw new Error(
+                `${error.message} The empty memory could not be removed: ${cleanupError.message}`,
+              )
+            }
+            throw error
+          }
+        }
+
+        setRawMemories((prev) => [newMemory, ...prev])
+        setRemoteStats((prev) => ({
+          ...prev,
+          totalMemories: prev.totalMemories + 1,
+          adventures:
+            prev.adventures + (newMemory.category === 'Trip' ? 1 : 0),
+        }))
+        showToast(`Saved "${newMemory.title}" to your space`)
+        return newMemory
+      }
+
       const memoryId = `mem-${Date.now()}`
       const uploadedRecords = await storeOriginalFiles(memoryId, payload.media || [])
 
@@ -250,11 +400,11 @@ export function MemoryProvider({ children }) {
         date: payload.date,
         location: payload.location,
         category: payload.category || 'Everyday',
-        collectionId: payload.collectionId || 'little-moments',
+        collectionId: payload.collectionId || null,
         tags: payload.tags || [],
         mediaIds: uploadedRecords.map((m) => m.id),
         coverMediaId,
-        savedToGallery: true,
+        savedToGallery: uploadedRecords.length > 0,
         createdAt: new Date().toISOString(),
         isRecent: true,
       }
@@ -263,11 +413,55 @@ export function MemoryProvider({ children }) {
       showToast(`Saved "${newMemory.title}" to your space`)
       return newMemory
     },
-    [storeOriginalFiles, showToast],
+    [isRemote, showToast, storeOriginalFiles],
   )
 
   const addMediaToMemory = useCallback(
     async (memoryId, files) => {
+      if (isRemote) {
+        const selectedFiles = Array.from(files || []).filter(
+          (file) => typeof Blob !== 'undefined' && file instanceof Blob,
+        )
+        if (selectedFiles.length === 0) return []
+
+        let createdRecords
+        try {
+          const response = await apiRequest(
+            `/api/memories/${memoryId}/media`,
+            { method: 'POST', body: createMediaFormData(selectedFiles) },
+          )
+          createdRecords = response.media
+        } catch (error) {
+          showToast(`Could not upload media: ${error.message}`)
+          return []
+        }
+        const targetMemory = rawMemories.find((memory) => memory.id === memoryId)
+        const firstNewImage = createdRecords.find((item) => item.type === 'image')
+        setGalleryMedia((prev) => [...prev, ...createdRecords])
+        setRawMemories((prev) =>
+          prev.map((memory) =>
+            memory.id === memoryId
+              ? {
+                  ...memory,
+                  mediaIds: [
+                    ...(memory.mediaIds || []),
+                    ...createdRecords.map((item) => item.id),
+                  ],
+                  coverMediaId:
+                    memory.coverMediaId || firstNewImage?.id || createdRecords[0]?.id || null,
+                  savedToGallery: true,
+                }
+              : memory,
+          ),
+        )
+        showToast(
+          targetMemory?.title
+            ? `Added ${createdRecords.length} ${createdRecords.length === 1 ? 'item' : 'items'} to "${targetMemory.title}"`
+            : `Added ${createdRecords.length} ${createdRecords.length === 1 ? 'item' : 'items'}`,
+        )
+        return createdRecords
+      }
+
       const createdRecords = await storeOriginalFiles(memoryId, files)
       if (createdRecords.length === 0) return []
 
@@ -310,7 +504,7 @@ export function MemoryProvider({ children }) {
 
       return createdRecords
     },
-    [rawMemories, storeOriginalFiles, showToast],
+    [isRemote, rawMemories, storeOriginalFiles, showToast],
   )
 
   const getBookForMemory = useCallback(
@@ -319,7 +513,7 @@ export function MemoryProvider({ children }) {
   )
 
   const createBookForMemory = useCallback(
-    (memoryId, openAfter = true) => {
+    async (memoryId, openAfter = true) => {
       const existing = memoryBooks.find((book) => book.memoryId === memoryId)
       if (existing) {
         if (openAfter) {
@@ -333,6 +527,46 @@ export function MemoryProvider({ children }) {
       if (!memory) return null
 
       const newBook = generateMemoryBook(memory, memory.media || [])
+      if (isRemote) {
+        let memoryBook
+        try {
+          const response = await apiRequest('/api/memory-books', {
+            method: 'POST',
+            body: JSON.stringify({
+              memoryId: newBook.memoryId,
+              title: newBook.title,
+              description: newBook.subtitle || '',
+              theme: newBook.theme || 'warm-paper',
+              status: newBook.status || 'Draft',
+              coverImage: newBook.coverImage || null,
+              coverMediaId: newBook.coverMediaId || null,
+              pages: (newBook.pages || []).map((page, index) => {
+                const { id: _id, layout, mediaIds = [], ...content } = page
+                return {
+                  pageNumber: index + 1,
+                  layout: layout || 'text',
+                  content,
+                  mediaIds,
+                }
+              }),
+            }),
+          })
+          memoryBook = response.memoryBook
+        } catch (error) {
+          showToast(`Could not create Memory Book: ${error.message}`)
+          return null
+        }
+        setMemoryBooks((prev) => [memoryBook, ...prev])
+        setRemoteStats((prev) => ({ ...prev, memoryBooks: prev.memoryBooks + 1 }))
+        showToast(`Created Memory Book "${memoryBook.title}"`)
+
+        if (openAfter) {
+          setActiveBookId(memoryBook.id)
+          setActiveBookEditMode(false)
+        }
+        return memoryBook
+      }
+
       setMemoryBooks((prev) => [newBook, ...prev])
       showToast(`Created Memory Book "${newBook.title}"`)
 
@@ -343,35 +577,85 @@ export function MemoryProvider({ children }) {
 
       return newBook
     },
-    [memoryBooks, memories, showToast],
+    [isRemote, memoryBooks, memories, showToast],
   )
 
   const saveMemoryBook = useCallback(
-    (updatedBook) => {
+    async (updatedBook) => {
       const stamped = {
         ...updatedBook,
         updatedAt: new Date().toISOString(),
       }
+      if (isRemote) {
+        const pages = (stamped.pages || []).map((page, index) => {
+          const { id: _id, mediaIds = [], layout, ...content } = page
+          return {
+            pageNumber: index + 1,
+            layout: layout || 'text',
+            content,
+            mediaIds,
+          }
+        })
+        let memoryBook
+        try {
+          const response = await apiRequest(`/api/memory-books/${stamped.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              title: stamped.title,
+              description: stamped.subtitle || '',
+              theme: stamped.theme || 'warm-paper',
+              status: stamped.status || 'Draft',
+              coverImage: stamped.coverImage || null,
+              coverMediaId: stamped.coverMediaId || null,
+              pages,
+            }),
+          })
+          memoryBook = response.memoryBook
+        } catch (error) {
+          showToast(`Could not save Memory Book: ${error.message}`)
+          return null
+        }
+        setMemoryBooks((prev) =>
+          prev.map((book) => (book.id === memoryBook.id ? memoryBook : book)),
+        )
+        showToast(`Saved "${memoryBook.title}"`)
+        return memoryBook
+      }
+
       setMemoryBooks((prev) =>
         prev.map((book) => (book.id === stamped.id ? stamped : book)),
       )
       showToast(`Saved "${stamped.title}"`)
       return stamped
     },
-    [showToast],
+    [isRemote, showToast],
   )
 
   const deleteMemoryBook = useCallback(
-    (bookId) => {
+    async (bookId) => {
+      if (isRemote) {
+        try {
+          await apiRequest(`/api/memory-books/${bookId}`, { method: 'DELETE' })
+        } catch (error) {
+          showToast(`Could not delete Memory Book: ${error.message}`)
+          return false
+        }
+      }
       // Only removes the book layout; original media in My Gallery stays untouched!
       setMemoryBooks((prev) => prev.filter((book) => book.id !== bookId))
+      if (isRemote) {
+        setRemoteStats((prev) => ({
+          ...prev,
+          memoryBooks: Math.max(0, prev.memoryBooks - 1),
+        }))
+      }
       if (activeBookId === bookId) {
         setActiveBookId(null)
         setActiveBookEditMode(false)
       }
       showToast('Memory Book removed (original photos preserved in My Gallery)')
     },
-    [activeBookId, showToast],
+    [activeBookId, isRemote, showToast],
   )
 
   const markAllNotificationsRead = useCallback(() => {
@@ -379,41 +663,55 @@ export function MemoryProvider({ children }) {
   }, [])
 
   const updateUser = useCallback(
-    (updates) => {
+    async (updates) => {
+      if (isRemote) {
+        const profileName =
+          updates.fullName && updates.fullName !== user.fullName
+            ? updates.fullName
+            : updates.name || updates.fullName
+        try {
+          const result = await authClient.updateUser({
+            name: profileName,
+            image: updates.avatar,
+          })
+          if (result.error) {
+            showToast(result.error.message || 'Could not update your profile')
+            return false
+          }
+        } catch (error) {
+          showToast(error.message || 'Could not update your profile')
+          return false
+        }
+      }
       setUser((prev) => ({ ...prev, ...updates }))
       showToast('Profile preferences updated')
+      return true
     },
-    [showToast],
+    [isRemote, showToast, user.fullName],
   )
 
   const stats = useMemo(() => {
-    const addedCount = rawMemories.length - INITIAL_MEMORIES.length
-    const addedAdventures = rawMemories
-      .filter((m) => m.isRecent && (m.category === 'Trip' || m.collectionId === 'adventures'))
-      .length
-
+    if (isRemote) return remoteStats
     return {
-      totalMemories: 128 + addedCount,
-      adventures: 12 + addedAdventures,
+      totalMemories: rawMemories.length,
+      adventures: rawMemories.filter(
+        (memory) => memory.category === 'Trip' || memory.collectionId === 'adventures',
+      ).length,
       memoryBooks: memoryBooks.length,
     }
-  }, [rawMemories, memoryBooks.length])
+  }, [isRemote, memoryBooks.length, rawMemories, remoteStats])
 
   const getCollectionCount = useCallback(
     (collectionId) => {
-      const col = collections.find((c) => c.id === collectionId)
-      const baseCount = col?.baseCount || 0
-      const liveAdded = rawMemories.filter(
-        (m) => m.isRecent && m.collectionId === collectionId,
-      ).length
-      return baseCount + liveAdded
+      return rawMemories.filter((memory) => memory.collectionId === collectionId).length
     },
-    [collections, rawMemories],
+    [rawMemories],
   )
 
   const value = useMemo(
     () => ({
       user,
+      isRemote,
       updateUser,
       memories,
       galleryMedia,
@@ -422,6 +720,10 @@ export function MemoryProvider({ children }) {
       memoryBooks,
       notifications,
       stats,
+      isLoading,
+      dataError,
+      refreshWorkspace,
+      retryWorkspace,
       getCollectionCount,
       isAddModalOpen,
       openAddModal,
@@ -448,6 +750,7 @@ export function MemoryProvider({ children }) {
     }),
     [
       user,
+      isRemote,
       updateUser,
       memories,
       galleryMedia,
@@ -456,6 +759,10 @@ export function MemoryProvider({ children }) {
       memoryBooks,
       notifications,
       stats,
+      isLoading,
+      dataError,
+      refreshWorkspace,
+      retryWorkspace,
       getCollectionCount,
       isAddModalOpen,
       openAddModal,

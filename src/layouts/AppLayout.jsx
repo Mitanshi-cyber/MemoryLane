@@ -8,7 +8,7 @@ import { useMemories } from '../hooks/useMemories'
 
 export default function AppLayout({ title, subtitle, displayTitle = false, children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { toastMessage } = useMemories()
+  const { toastMessage, isLoading, dataError, retryWorkspace, isRemote } = useMemories()
 
   return (
     <div className="canvas-wash min-h-screen text-ink">
@@ -25,7 +25,32 @@ export default function AppLayout({ title, subtitle, displayTitle = false, child
             displayTitle={displayTitle}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
           />
-          {children}
+          {isRemote && isLoading ? (
+            <p
+              role="status"
+              className="rounded-3xl border border-white/80 bg-white/75 px-5 py-8 text-center text-sm font-medium text-ink-muted shadow-[var(--shadow-soft)]"
+            >
+              Loading your memories...
+            </p>
+          ) : isRemote && dataError ? (
+            <div
+              role="alert"
+              className="rounded-3xl border border-[#f2c8c0] bg-[#fff4f1] px-5 py-6 text-center shadow-[var(--shadow-soft)]"
+            >
+              <p className="text-sm font-semibold text-[#8d3930]">
+                Your MemoryLane data could not be loaded: {dataError}
+              </p>
+              <button
+                type="button"
+                onClick={retryWorkspace}
+                className="mt-3 rounded-full bg-white px-4 py-2 text-sm font-semibold text-violet-brand shadow-sm"
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            children
+          )}
         </div>
       </main>
 

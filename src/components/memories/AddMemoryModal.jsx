@@ -28,11 +28,12 @@ export default function AddMemoryModal() {
   const [date, setDate] = useState(getTodayISO())
   const [location, setLocation] = useState('')
   const [category, setCategory] = useState('Everyday')
-  const [collectionId, setCollectionId] = useState(collections[0]?.id || 'little-moments')
+  const [collectionId, setCollectionId] = useState(collections[0]?.id || '')
   const [tags, setTags] = useState([])
   const [tagInput, setTagInput] = useState('')
   const [media, setMedia] = useState([])
   const [isDragging, setIsDragging] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
   const [mode, setMode] = useState('write') // 'write' | 'media'
 
@@ -45,7 +46,7 @@ export default function AddMemoryModal() {
     setDate(getTodayISO())
     setLocation('')
     setCategory('Everyday')
-    setCollectionId(collections[0]?.id || 'little-moments')
+    setCollectionId(collections[0]?.id || '')
     setTags([])
     setTagInput('')
     setMedia([])
@@ -106,7 +107,7 @@ export default function AddMemoryModal() {
     }
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (!title.trim()) {
@@ -125,27 +126,37 @@ export default function AddMemoryModal() {
     const chosenCollection = collections.find((c) => c.id === collectionId)
     const firstImage = media.find((m) => m.type === 'image')
 
-    addMemory({
-      title: title.trim(),
-      description: description.trim(),
-      date: date || getTodayISO(),
-      location: location.trim(),
-      category,
-      collectionId,
-      tags: finalTags,
-      media,
-      coverImage: firstImage?.url || chosenCollection?.coverImage,
-      savedToGallery: media.length > 0,
-    })
+    setIsSaving(true)
+    setError('')
+    try {
+      await addMemory({
+        title: title.trim(),
+        description: description.trim(),
+        date: date || getTodayISO(),
+        location: location.trim(),
+        category,
+        collectionId,
+        tags: finalTags,
+        media,
+        coverImage: firstImage?.url || chosenCollection?.coverImage,
+        savedToGallery: media.length > 0,
+      })
 
-    resetForm()
-    closeAddModal()
+      resetForm()
+      closeAddModal()
+    } catch (saveError) {
+      setError(saveError.message || 'Could not save your memory. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
     <Modal
       isOpen={isAddModalOpen}
-      onClose={handleClose}
+      onClose={() => {
+        if (!isSaving) handleClose()
+      }}
       title="Add a new memory"
       subtitle="Capture a moment with your story, photos, videos, and details."
       maxWidth="max-w-2xl"
@@ -414,7 +425,7 @@ export default function AddMemoryModal() {
         </div>
 
         {/* Category & Collection */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={`grid grid-cols-1 gap-4 ${collections.length > 0 ? 'sm:grid-cols-2' : ''}`}>
           <div>
             <FieldLabel htmlFor="memory-category">Category</FieldLabel>
             <Select
@@ -430,20 +441,22 @@ export default function AddMemoryModal() {
             </Select>
           </div>
 
-          <div>
-            <FieldLabel htmlFor="memory-collection">Collection</FieldLabel>
-            <Select
-              id="memory-collection"
-              value={collectionId}
-              onChange={(e) => setCollectionId(e.target.value)}
-            >
-              {collections.map((col) => (
-                <option key={col.id} value={col.id}>
-                  {col.name}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {collections.length > 0 && (
+            <div>
+              <FieldLabel htmlFor="memory-collection">Collection</FieldLabel>
+              <Select
+                id="memory-collection"
+                value={collectionId}
+                onChange={(e) => setCollectionId(e.target.value)}
+              >
+                {collections.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
         </div>
 
         {/* Tags */}
@@ -527,12 +540,12 @@ export default function AddMemoryModal() {
 
         {/* Footer actions */}
         <div className="flex flex-col-reverse gap-2.5 border-t border-sand/65 pt-4 sm:flex-row sm:items-center sm:justify-end">
-          <Button variant="ghost" onClick={handleClose}>
+          <Button variant="ghost" onClick={handleClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button type="submit" size="md">
+          <Button type="submit" size="md" disabled={isSaving}>
             <Plus className="h-4.5 w-4.5" strokeWidth={2.4} />
-            Save Memory
+            {isSaving ? 'Saving Memory...' : 'Save Memory'}
           </Button>
         </div>
       </form>
