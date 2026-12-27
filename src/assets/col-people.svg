@@ -1,0 +1,24 @@
+<svg width="500" height="500" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6B99B"/>
+      <stop offset="55%" stop-color="#FDE1A9"/>
+      <stop offset="100%" stop-color="#D98B7C"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="500" fill="url(#pSky)"/>
+  <circle cx="250" cy="240" r="88" fill="#FFF3C7" fill-opacity="0.8"/>
+  <rect y="360" width="500" height="140" fill="#4C323B"/>
+  <!-- Friend silhouettes -->
+  <circle cx="145" cy="290" r="24" fill="#4C323B"/>
+  <path d="M110 380C112 325 178 325 180 380" fill="#4C323B"/>
+  <path d="M122 330L92 252M168 330L192 255" stroke="#4C323B" stroke-width="14" stroke-linecap="round"/>
+
+  <circle cx="250" cy="282" r="26" fill="#4C323B"/>
+  <path d="M210 380C214 316 286 316 290 380" fill="#4C323B"/>
+  <path d="M225 322L204 238M275 322L296 238" stroke="#4C323B" stroke-width="15" stroke-linecap="round"/>
+
+  <circle cx="355" cy="292" r="24" fill="#4C323B"/>
+  <path d="M320 380C322 328 388 328 390 380" fill="#4C323B"/>
+  <path d="M332 332L310 258M378 332L408 250" stroke="#4C323B" stroke-width="14" stroke-linecap="round"/>
+</svg>

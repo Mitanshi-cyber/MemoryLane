@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Kalam", "Caveat", cursive;
+  --font-brand: "Caveat", "Kalam", cursive;
+
+  --color-cream: #fcf7f0;
+  --color-cream-sidebar: #f8f1e7;
+  --color-cream-deep: #f0e6d8;
+  --color-sand: #e8dccb;
+
+  --color-ink: #26222d;
+  --color-ink-muted: #655e6e;
+  --color-ink-soft: #8d8597;
+
+  --color-violet-brand: #703fd4;
+  --color-violet-hover: #5e31bd;
+  --color-lavender-soft: #ede6fc;
+  --color-lavender-card: #efe8fb;
+  --color-mint-soft: #e3f1e5;
+  --color-peach-soft: #fbe8e0;
+  --color-butter-soft: #faeac1;
+  --color-sky-soft: #e1eef9;
+  --color-rose-soft: #f9e3e8;
+
+  --shadow-soft: 0 4px 20px -4px rgba(56, 40, 74, 0.06), 0 1px 4px rgba(56, 40, 74, 0.03);
+  --shadow-card: 0 8px 28px -8px rgba(56, 40, 74, 0.08), 0 2px 6px rgba(56, 40, 74, 0.03);
+  --shadow-card-hover: 0 16px 36px -10px rgba(85, 52, 145, 0.14), 0 4px 10px rgba(56, 40, 74, 0.04);
+  --shadow-button: 0 8px 20px -6px rgba(112, 63, 212, 0.45);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #9672e6;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+}
+
+/* Soft subtle paper-like ambient background accents */
+.canvas-wash {
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(ellipse 460px 260px at 96% 4%, rgba(212, 194, 245, 0.42), transparent 72%),
+    radial-gradient(ellipse 300px 200px at 79% 6%, rgba(252, 232, 182, 0.3), transparent 70%),
+    radial-gradient(ellipse 360px 260px at 14% 96%, rgba(214, 234, 248, 0.36), transparent 72%);
+}
+
+.sidebar-wash {
+  background-color: var(--color-cream-sidebar);
+  background-image:
+    radial-gradient(ellipse 220px 180px at 18% 92%, rgba(250, 224, 152, 0.35), transparent 70%),
+    radial-gradient(ellipse 260px 220px at 72% 100%, rgba(196, 225, 245, 0.42), transparent 72%);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(141, 133, 151, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(141, 133, 151, 0.42);
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: modalFadeIn 0.2s ease-out both;
+}
+
+.animate-pop-in {
+  animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageTurnNext {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-8deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes pageTurnPrev {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(8deg) translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) translateX(0);
+  }
+}
+
+.animate-page-next {
+  animation: pageTurnNext 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
+.animate-page-prev {
+  animation: pageTurnPrev 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: right center;
+}
+
+.journal-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    rgba(130, 110, 95, 0.14) 31px,
+    rgba(130, 110, 95, 0.14) 32px
+  );
+  line-height: 32px;
+}
+
+.book-spine-shadow {
+  background: linear-gradient(
+    to right,
+    rgba(62, 42, 74, 0.08) 0%,
+    rgba(62, 42, 74, 0.02) 4%,
+    transparent 12%
+  );
+}

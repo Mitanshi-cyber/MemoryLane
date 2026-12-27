@@ -1,0 +1,30 @@
+<svg width="800" height="500" viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="skyR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D7EAF4"/>
+      <stop offset="55%" stop-color="#F7EBD6"/>
+      <stop offset="100%" stop-color="#F3D6B6"/>
+    </linearGradient>
+    <linearGradient id="riverR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6BB3B5"/>
+      <stop offset="100%" stop-color="#387984"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#skyR)"/>
+  <circle cx="620" cy="128" r="56" fill="#FFE7A6" fill-opacity="0.88"/>
+  <path d="M0 260C120 190 220 220 340 165C460 110 560 190 800 135V340H0V260Z" fill="#7D9F8B"/>
+  <path d="M0 305C150 245 270 280 410 225C540 175 670 250 800 210V370H0V305Z" fill="#4E7E6C"/>
+  <path d="M0 340C200 325 320 365 520 335C660 315 740 340 800 328V500H0V340Z" fill="url(#riverR)"/>
+  <path d="M120 400C240 385 380 415 540 390C640 375 720 390 800 380" stroke="#CFEAE6" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+  <path d="M180 438C300 426 420 448 610 430" stroke="#E8F6F2" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  <!-- Suspension bridge silhouette -->
+  <rect x="190" y="165" width="12" height="175" rx="3" fill="#EFEAE0"/>
+  <rect x="598" y="165" width="12" height="175" rx="3" fill="#EFEAE0"/>
+  <path d="M196 175Q400 285 604 175" stroke="#FFF8ED" stroke-width="4" fill="none"/>
+  <path d="M196 270Q400 278 604 270" stroke="#4D4844" stroke-width="6" fill="none"/>
+  <line x1="260" y1="205" x2="260" y2="271" stroke="#FFF8ED" stroke-width="2" opacity="0.8"/>
+  <line x1="330" y1="230" x2="330" y2="273" stroke="#FFF8ED" stroke-width="2" opacity="0.8"/>
+  <line x1="400" y1="239" x2="400" y2="274" stroke="#FFF8ED" stroke-width="2" opacity="0.8"/>
+  <line x1="470" y1="230" x2="470" y2="273" stroke="#FFF8ED" stroke-width="2" opacity="0.8"/>
+  <line x1="540" y1="205" x2="540" y2="271" stroke="#FFF8ED" stroke-width="2" opacity="0.8"/>
+</svg>

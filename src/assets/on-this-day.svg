@@ -1,0 +1,22 @@
+<svg width="640" height="480" viewBox="0 0 640 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C9B6E4"/>
+      <stop offset="45%" stop-color="#F6B99B"/>
+      <stop offset="100%" stop-color="#FCE3A8"/>
+    </linearGradient>
+    <linearGradient id="sunWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7C798"/>
+      <stop offset="50%" stop-color="#9A89B8"/>
+      <stop offset="100%" stop-color="#4A4266"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="290" fill="url(#sunSky)"/>
+  <circle cx="320" cy="222" r="56" fill="#FFF2BA" fill-opacity="0.95"/>
+  <path d="M0 245C100 205 200 230 320 200C440 170 530 218 640 190V295H0V245Z" fill="#77638C" fill-opacity="0.65"/>
+  <path d="M0 268C130 235 230 262 360 238C470 218 560 248 640 232V295H0V268Z" fill="#4E4062"/>
+  <rect y="290" width="640" height="190" fill="url(#sunWater)"/>
+  <rect x="275" y="305" width="90" height="6" rx="3" fill="#FFF2BA" fill-opacity="0.8"/>
+  <rect x="255" y="325" width="130" height="5" rx="2.5" fill="#FFE6A8" fill-opacity="0.6"/>
+  <rect x="285" y="346" width="70" height="4" rx="2" fill="#FFE0A3" fill-opacity="0.45"/>
+</svg>

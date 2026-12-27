@@ -1,0 +1,35 @@
+<svg width="800" height="500" viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glowB" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#FFE6A8"/>
+      <stop offset="50%" stop-color="#E7A57E"/>
+      <stop offset="100%" stop-color="#7B4E62"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#glowB)"/>
+  <circle cx="170" cy="140" r="52" fill="#FFF0C8" fill-opacity="0.22"/>
+  <circle cx="640" cy="155" r="68" fill="#FFE8B5" fill-opacity="0.2"/>
+  <circle cx="310" cy="110" r="36" fill="#FFFFFF" fill-opacity="0.16"/>
+  <circle cx="520" cy="95" r="44" fill="#FFE2A0" fill-opacity="0.18"/>
+  <!-- Table -->
+  <rect x="0" y="385" width="800" height="115" fill="#5D3D38"/>
+  <ellipse cx="400" cy="390" rx="185" ry="26" fill="#FBF4EA"/>
+  <!-- Cake -->
+  <rect x="285" y="295" width="230" height="92" rx="16" fill="#FCEFE0"/>
+  <path d="M285 312C310 335 335 305 360 328C385 350 415 312 445 334C475 354 495 318 515 328V295C515 286 508 279 499 279H301C292 279 285 286 285 295V312Z" fill="#FFF9F2"/>
+  <!-- Berries -->
+  <circle cx="325" cy="280" r="9" fill="#C94B5B"/>
+  <circle cx="400" cy="278" r="10" fill="#B63F53"/>
+  <circle cx="472" cy="281" r="9" fill="#D15666"/>
+  <!-- Candles -->
+  <rect x="348" y="218" width="9" height="62" rx="4" fill="#F7C97E"/>
+  <rect x="395" y="210" width="9" height="70" rx="4" fill="#B59DF5"/>
+  <rect x="442" y="220" width="9" height="60" rx="4" fill="#8CD5B0"/>
+  <!-- Flames -->
+  <ellipse cx="352.5" cy="204" rx="7" ry="12" fill="#FFF4BC"/>
+  <ellipse cx="352.5" cy="206" rx="4" ry="7" fill="#F79E38"/>
+  <ellipse cx="399.5" cy="196" rx="7" ry="12" fill="#FFF4BC"/>
+  <ellipse cx="399.5" cy="198" rx="4" ry="7" fill="#F79E38"/>
+  <ellipse cx="446.5" cy="206" rx="7" ry="12" fill="#FFF4BC"/>
+  <ellipse cx="446.5" cy="208" rx="4" ry="7" fill="#F79E38"/>
+</svg>
