@@ -46,6 +46,7 @@ function MemoryBookStudioInner({ activeBook }) {
   const [pageIndex, setPageIndex] = useState(0)
   const [direction, setDirection] = useState('next')
   const [isDirty, setIsDirty] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [newPageLayout, setNewPageLayout] = useState('polaroid-duo')
   const uploadInputRef = useRef(null)
   const stageScrollRef = useRef(null)
@@ -105,10 +106,16 @@ function MemoryBookStudioInner({ activeBook }) {
   }
 
   const handleSave = async () => {
-    const saved = await saveMemoryBook(draft)
-    if (saved) {
-      setDraft(structuredClone(saved))
-      setIsDirty(false)
+    if (isSaving) return
+    setIsSaving(true)
+    try {
+      const saved = await saveMemoryBook(draft)
+      if (saved) {
+        setDraft(structuredClone(saved))
+        setIsDirty(false)
+      }
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -202,7 +209,11 @@ function MemoryBookStudioInner({ activeBook }) {
             </h1>
             <p className="text-[11.5px] font-medium text-ink-soft">
               {draft.pages.length} pages · {draft.status}
-              {isDirty ? ' · Unsaved changes' : ' · Saved'}
+              {isDirty
+                ? ' · Unsaved changes'
+                : draft.isUnsavedDraft
+                  ? ' · Not saved yet'
+                  : ' · Saved'}
             </p>
           </div>
         </div>
@@ -238,13 +249,16 @@ function MemoryBookStudioInner({ activeBook }) {
 
           <Button
             size="sm"
-            variant={isDirty ? 'primary' : 'soft'}
+            variant={isDirty || draft.isUnsavedDraft ? 'primary' : 'soft'}
             onClick={handleSave}
+            disabled={isSaving}
           >
-            {isDirty ? (
+            {isSaving ? (
+              'Saving…'
+            ) : isDirty || draft.isUnsavedDraft ? (
               <>
                 <Save className="h-4 w-4" />
-                Save
+                {draft.isUnsavedDraft ? 'Save Memory Book' : 'Save'}
               </>
             ) : (
               <>
@@ -459,6 +473,7 @@ function MemoryBookStudioInner({ activeBook }) {
                   id="page-heading-input"
                   value={currentPage.heading}
                   onChange={(e) => updateCurrentPage({ heading: e.target.value })}
+                  placeholder="Add a page heading"
                 />
               </div>
 
@@ -471,6 +486,11 @@ function MemoryBookStudioInner({ activeBook }) {
                   rows={4}
                   value={currentPage.body || ''}
                   onChange={(e) => updateCurrentPage({ body: e.target.value })}
+                  placeholder={
+                    currentPage.layout === 'notes'
+                      ? 'Add your own notes'
+                      : 'Add your own story or description'
+                  }
                 />
               </div>
             </section>

@@ -99,6 +99,7 @@ export function MemoryProvider({
   const [activeMemoryId, setActiveMemoryId] = useState(null)
   const [activeMemoryTab, setActiveMemoryTab] = useState('media') // 'media' | 'book'
   const [activeBookId, setActiveBookId] = useState(null)
+  const [activeBookDraft, setActiveBookDraft] = useState(null)
   const [activeBookEditMode, setActiveBookEditMode] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const hasHydratedBlobsRef = useRef(false)
@@ -247,8 +248,8 @@ export function MemoryProvider({
   )
 
   const activeBook = useMemo(
-    () => memoryBooks.find((b) => b.id === activeBookId) || null,
-    [memoryBooks, activeBookId],
+    () => activeBookDraft || memoryBooks.find((b) => b.id === activeBookId) || null,
+    [activeBookDraft, memoryBooks, activeBookId],
   )
 
   const showToast = useCallback((message) => {
@@ -274,11 +275,19 @@ export function MemoryProvider({
   }, [])
 
   const openMemoryBook = useCallback((bookId, editMode = false) => {
+    setActiveBookDraft(null)
     setActiveBookId(bookId)
     setActiveBookEditMode(editMode)
   }, [])
 
+  const openMemoryBookDraft = useCallback((draft) => {
+    setActiveBookDraft(structuredClone(draft))
+    setActiveBookId(draft.id)
+    setActiveBookEditMode(false)
+  }, [])
+
   const closeMemoryBook = useCallback(() => {
+    setActiveBookDraft(null)
     setActiveBookId(null)
     setActiveBookEditMode(false)
   }, [])
@@ -517,6 +526,7 @@ export function MemoryProvider({
       const existing = memoryBooks.find((book) => book.memoryId === memoryId)
       if (existing) {
         if (openAfter) {
+          setActiveBookDraft(null)
           setActiveBookId(existing.id)
           setActiveBookEditMode(false)
         }
@@ -561,6 +571,7 @@ export function MemoryProvider({
         showToast(`Created Memory Book "${memoryBook.title}"`)
 
         if (openAfter) {
+          setActiveBookDraft(null)
           setActiveBookId(memoryBook.id)
           setActiveBookEditMode(false)
         }
@@ -571,6 +582,7 @@ export function MemoryProvider({
       showToast(`Created Memory Book "${newBook.title}"`)
 
       if (openAfter) {
+        setActiveBookDraft(null)
         setActiveBookId(newBook.id)
         setActiveBookEditMode(false)
       }
@@ -586,6 +598,9 @@ export function MemoryProvider({
         ...updatedBook,
         updatedAt: new Date().toISOString(),
       }
+      const isNewBook =
+        Boolean(stamped.isUnsavedDraft) ||
+        !memoryBooks.some((book) => book.id === stamped.id)
       if (isRemote) {
         const pages = (stamped.pages || []).map((page, index) => {
           const { id: _id, mediaIds = [], layout, ...content } = page
@@ -598,37 +613,55 @@ export function MemoryProvider({
         })
         let memoryBook
         try {
-          const response = await apiRequest(`/api/memory-books/${stamped.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-              title: stamped.title,
-              description: stamped.subtitle || '',
-              theme: stamped.theme || 'warm-paper',
-              status: stamped.status || 'Draft',
-              coverImage: stamped.coverImage || null,
-              coverMediaId: stamped.coverMediaId || null,
-              pages,
-            }),
-          })
+          const response = await apiRequest(
+            isNewBook ? '/api/memory-books' : `/api/memory-books/${stamped.id}`,
+            {
+              method: isNewBook ? 'POST' : 'PATCH',
+              body: JSON.stringify({
+                memoryId: stamped.memoryId || null,
+                title: stamped.title,
+                description: stamped.subtitle || '',
+                theme: stamped.theme || 'warm-paper',
+                status: stamped.status || 'Draft',
+                coverImage: stamped.coverImage || null,
+                coverMediaId: stamped.coverMediaId || null,
+                pages,
+              }),
+            },
+          )
           memoryBook = response.memoryBook
         } catch (error) {
           showToast(`Could not save Memory Book: ${error.message}`)
           return null
         }
         setMemoryBooks((prev) =>
-          prev.map((book) => (book.id === memoryBook.id ? memoryBook : book)),
+          isNewBook
+            ? [memoryBook, ...prev]
+            : prev.map((book) => (book.id === memoryBook.id ? memoryBook : book)),
         )
+        if (isNewBook) {
+          setRemoteStats((prev) => ({ ...prev, memoryBooks: prev.memoryBooks + 1 }))
+          setActiveBookDraft(null)
+          setActiveBookId(memoryBook.id)
+        }
         showToast(`Saved "${memoryBook.title}"`)
         return memoryBook
       }
 
+      const savedBook = { ...stamped, isUnsavedDraft: false }
       setMemoryBooks((prev) =>
-        prev.map((book) => (book.id === stamped.id ? stamped : book)),
+        isNewBook
+          ? [savedBook, ...prev]
+          : prev.map((book) => (book.id === stamped.id ? savedBook : book)),
       )
+      if (isNewBook) {
+        setActiveBookDraft(null)
+        setActiveBookId(stamped.id)
+      }
       showToast(`Saved "${stamped.title}"`)
-      return stamped
+      return savedBook
     },
-    [isRemote, showToast],
+    [isRemote, memoryBooks, showToast],
   )
 
   const deleteMemoryBook = useCallback(
@@ -650,6 +683,7 @@ export function MemoryProvider({
         }))
       }
       if (activeBookId === bookId) {
+        setActiveBookDraft(null)
         setActiveBookId(null)
         setActiveBookEditMode(false)
       }
@@ -737,6 +771,7 @@ export function MemoryProvider({
       activeBookEditMode,
       setActiveBookEditMode,
       openMemoryBook,
+      openMemoryBookDraft,
       closeMemoryBook,
       getBookForMemory,
       createBookForMemory,
@@ -774,6 +809,7 @@ export function MemoryProvider({
       activeBook,
       activeBookEditMode,
       openMemoryBook,
+      openMemoryBookDraft,
       closeMemoryBook,
       getBookForMemory,
       createBookForMemory,

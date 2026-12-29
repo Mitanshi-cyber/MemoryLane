@@ -330,7 +330,7 @@ export default function BookPageCanvas({
               className="journal-lines flex-1 rounded-3xl border bg-white/75 p-5 sm:p-6 whitespace-pre-wrap text-[15px] text-ink/90 shadow-inner"
               style={{ borderColor: theme.accentBorder }}
             >
-              {page.body || 'Add your personal reflections or favorite quotes here...'}
+              {page.body}
             </div>
           </div>
         )

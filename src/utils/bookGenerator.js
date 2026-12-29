@@ -61,45 +61,12 @@ export function getBookTheme(themeId) {
 
 export function createBlankPage(layout = 'hero-story', memory = null) {
   const id = `page-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-  const defaults = {
-    cover: {
-      heading: memory?.title || 'Untitled Chapter',
-      body: memory?.description || '',
-      subtitle: memory?.location ? `${memory.location} · Keepsake Edition` : 'A personal memory book',
-    },
-    'hero-story': {
-      heading: 'A moment worth keeping',
-      body: 'Write the story behind this photograph — what happened just before or after the shutter clicked.',
-    },
-    'polaroid-duo': {
-      heading: 'Side by side',
-      body: 'Two snapshots from the same afternoon that belong together.',
-    },
-    'collage-trio': {
-      heading: 'Highlights & atmosphere',
-      body: 'The textures, smiles, and little details that brought this memory to life.',
-    },
-    'split-journal': {
-      heading: 'From the journal',
-      body: 'Pause here and jot down a quiet thought, a song playing nearby, or something someone said.',
-    },
-    notes: {
-      heading: 'Personal notes & reflections',
-      body: 'What do I want my future self to remember most about this day?',
-    },
-    closing: {
-      heading: 'Until the next adventure',
-      body: 'Some moments pass quickly, yet stay warm every time we turn back to these pages.',
-    },
-  }
-
-  const preset = defaults[layout] || defaults['hero-story']
   return {
     id,
     layout,
-    heading: preset.heading,
-    subtitle: preset.subtitle || '',
-    body: preset.body,
+    heading: '',
+    subtitle: '',
+    body: '',
     mediaIds: [],
     captions: {},
     dateStamp: memory?.date || '',
@@ -107,10 +74,6 @@ export function createBlankPage(layout = 'hero-story', memory = null) {
   }
 }
 
-/**
- * Automatically turns a memory and its original gallery media into a rich,
- * multi-page visual Memory Book referencing media strictly by ID.
- */
 export function generateMemoryBook(memory, mediaItems = []) {
   const now = new Date().toISOString()
   const photos = mediaItems.filter((item) => item.type === 'image')
@@ -128,183 +91,51 @@ export function generateMemoryBook(memory, mediaItems = []) {
   const theme = themeByCategory[memory.category] || 'warm-paper'
   const pages = []
 
-  // 1. Attractive Cover Page
   pages.push({
     id: `page-cover-${Date.now()}`,
     layout: 'cover',
     heading: memory.title,
-    subtitle: memory.location
-      ? `${memory.location} · ${memory.category || 'Memory'} Edition`
-      : `${memory.category || 'Personal'} Keepsake`,
-    body: memory.description
-      ? memory.description.split(/[.!?]/)[0].trim() + '.'
-      : 'A curated story from our favorite moments.',
+    subtitle: memory.location || '',
+    body: visualMedia.length === 0 ? memory.description || '' : '',
     mediaIds: coverMediaId ? [coverMediaId] : [],
     captions: {},
     dateStamp: memory.date || '',
     locationStamp: memory.location || '',
   })
 
-  // 2. Varied visual storytelling pages based on photo count (never repetitive carousel)
-  if (visualMedia.length === 0) {
+  const pageSizes = visualMedia.length === 1 ? [1] : []
+  if (visualMedia.length > 1) {
+    let remaining = visualMedia.length
+    while (remaining > 0) {
+      const count = remaining >= 3 ? 3 : remaining
+      pageSizes.push(count)
+      remaining -= count
+    }
+  }
+
+  let cursor = 0
+  for (const [index, count] of pageSizes.entries()) {
+    const chunk = visualMedia.slice(cursor, cursor + count)
+    const layout =
+      count === 1 ? 'hero-story' : count === 2 ? 'polaroid-duo' : 'collage-trio'
     pages.push({
-      id: `page-story-${Date.now()}-1`,
-      layout: 'split-journal',
-      heading: 'The story begins',
-      body: memory.description || 'Write the story of this moment here.',
-      mediaIds: [],
+      id: `page-story-${Date.now()}-${index + 1}`,
+      layout,
+      heading: '',
+      body: index === 0 ? memory.description || '' : '',
+      mediaIds: chunk.map((item) => item.id),
       captions: {},
       dateStamp: memory.date || '',
       locationStamp: memory.location || '',
     })
-  } else if (visualMedia.length === 1) {
-    pages.push({
-      id: `page-story-${Date.now()}-1`,
-      layout: 'hero-story',
-      heading: 'The centerpiece moment',
-      body: memory.description || 'Capture what made this moment feel so special.',
-      mediaIds: [visualMedia[0].id],
-      captions: {
-        [visualMedia[0].id]: visualMedia[0].name || memory.title,
-      },
-      dateStamp: memory.date || '',
-      locationStamp: memory.location || '',
-    })
-  } else if (visualMedia.length === 2) {
-    pages.push({
-      id: `page-story-${Date.now()}-1`,
-      layout: 'polaroid-duo',
-      heading: 'Two snapshots of the day',
-      body: memory.description || 'Every frame holds its own quiet piece of the story.',
-      mediaIds: [visualMedia[0].id, visualMedia[1].id],
-      captions: {
-        [visualMedia[0].id]: visualMedia[0].name || 'First stop',
-        [visualMedia[1].id]: visualMedia[1].name || 'A favorite view',
-      },
-      dateStamp: memory.date || '',
-      locationStamp: memory.location || '',
-    })
-  } else if (visualMedia.length === 3) {
-    pages.push({
-      id: `page-story-${Date.now()}-1`,
-      layout: 'hero-story',
-      heading: 'Opening the chapter',
-      body: memory.description || 'Where the memory truly unfolded.',
-      mediaIds: [visualMedia[0].id],
-      captions: {
-        [visualMedia[0].id]: visualMedia[0].name || 'Setting the scene',
-      },
-      dateStamp: memory.date || '',
-      locationStamp: memory.location || '',
-    })
-    pages.push({
-      id: `page-story-${Date.now()}-2`,
-      layout: 'polaroid-duo',
-      heading: 'Saved in polaroids',
-      body: 'The laughter, scenery, and small details captured right after.',
-      mediaIds: [visualMedia[1].id, visualMedia[2].id],
-      captions: {
-        [visualMedia[1].id]: visualMedia[1].name || 'Favorite frame',
-        [visualMedia[2].id]: visualMedia[2].name || 'Golden light',
-      },
-      dateStamp: memory.date || '',
-      locationStamp: memory.location || '',
-    })
-  } else {
-    // 4+ photos: alternate Collage Trio, Polaroid Duo, and Split Journal for magazine variety
-    let cursor = 0
-    let pageNum = 1
-    while (cursor < visualMedia.length) {
-      const remaining = visualMedia.length - cursor
-      if (remaining >= 3 && pageNum % 2 === 1) {
-        const chunk = visualMedia.slice(cursor, cursor + 3)
-        pages.push({
-          id: `page-story-${Date.now()}-${pageNum}`,
-          layout: 'collage-trio',
-          heading: pageNum === 1 ? 'Moments in collage' : 'More scenes from the day',
-          body:
-            pageNum === 1
-              ? memory.description || 'Highlights woven together on a single spread.'
-              : 'Snapshots worth lingering over.',
-          mediaIds: chunk.map((m) => m.id),
-          captions: Object.fromEntries(
-            chunk.map((m, idx) => [m.id, m.name || `Snapshot ${cursor + idx + 1}`]),
-          ),
-          dateStamp: memory.date || '',
-          locationStamp: memory.location || '',
-        })
-        cursor += 3
-      } else if (remaining >= 2) {
-        const chunk = visualMedia.slice(cursor, cursor + 2)
-        pages.push({
-          id: `page-story-${Date.now()}-${pageNum}`,
-          layout: 'polaroid-duo',
-          heading: pageNum === 1 ? 'Snapshots together' : 'Paired keepsakes',
-          body:
-            pageNum === 1
-              ? memory.description || 'Two frames side by side from the memory.'
-              : 'Little highlights that complement each other.',
-          mediaIds: chunk.map((m) => m.id),
-          captions: Object.fromEntries(
-            chunk.map((m, idx) => [m.id, m.name || `Moment ${cursor + idx + 1}`]),
-          ),
-          dateStamp: memory.date || '',
-          locationStamp: memory.location || '',
-        })
-        cursor += 2
-      } else {
-        const single = visualMedia[cursor]
-        pages.push({
-          id: `page-story-${Date.now()}-${pageNum}`,
-          layout: 'split-journal',
-          heading: 'One last frame',
-          body: 'A closing photograph paired with room for your favorite takeaway.',
-          mediaIds: [single.id],
-          captions: { [single.id]: single.name || 'Final snapshot' },
-          dateStamp: memory.date || '',
-          locationStamp: memory.location || '',
-        })
-        cursor += 1
-      }
-      pageNum += 1
-    }
+    cursor += count
   }
-
-  // 3. Dedicated Personal Notes Page
-  pages.push({
-    id: `page-notes-${Date.now()}`,
-    layout: 'notes',
-    heading: 'Personal notes & reflections',
-    body:
-      memory.tags?.length > 0
-        ? `Little reminders from this day (${memory.tags.map((t) => `#${t}`).join(' ')}):\n\nWhat made me smile the most? Write a note to your future self...`
-        : 'What made me smile the most? Write a note, inside joke, or small detail to revisit years from now...',
-    mediaIds: [],
-    captions: {},
-    dateStamp: memory.date || '',
-    locationStamp: memory.location || '',
-  })
-
-  // 4. Closing Keepsake Page
-  pages.push({
-    id: `page-closing-${Date.now()}`,
-    layout: 'closing',
-    heading: 'Kept for always',
-    subtitle: memory.title,
-    body: 'This memory book references your original media in My Gallery — you can rearrange, rewrite, or add pages anytime without altering the originals.',
-    mediaIds: visualMedia.length > 1 ? [visualMedia[visualMedia.length - 1].id] : [],
-    captions: {},
-    dateStamp: memory.date || '',
-    locationStamp: memory.location || '',
-  })
 
   return {
     id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     memoryId: memory.id,
     title: memory.title,
-    subtitle: memory.location
-      ? `${memory.location} · Personal Keepsake`
-      : 'A crafted MemoryLane story',
+    subtitle: memory.location || '',
     theme,
     coverMediaId,
     status: 'Draft',

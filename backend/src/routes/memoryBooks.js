@@ -6,10 +6,10 @@ import { memoryBookSchema } from '../validation.js'
 
 const router = Router()
 
-async function assertReferencesOwned(transaction, userId, input) {
-  if (input.memoryId) {
+async function assertReferencesOwned(transaction, userId, input, memoryId = input.memoryId) {
+  if (memoryId) {
     const memory = await transaction.memory.findFirst({
-      where: { id: input.memoryId, userId },
+      where: { id: memoryId, userId },
       select: { id: true },
     })
     if (!memory) throw new HttpError(404, 'MEMORY_NOT_FOUND', 'Memory not found.')
@@ -22,7 +22,11 @@ async function assertReferencesOwned(transaction, userId, input) {
   if (mediaIds.size === 0) return
 
   const ownedMediaCount = await transaction.media.count({
-    where: { userId, id: { in: [...mediaIds] } },
+    where: {
+      userId,
+      id: { in: [...mediaIds] },
+      ...(memoryId ? { memoryId } : {}),
+    },
   })
   if (ownedMediaCount !== mediaIds.size) {
     throw new HttpError(
@@ -105,11 +109,39 @@ router.patch('/memory-books/:bookId', async (req, res) => {
   const book = await prisma.$transaction(async (transaction) => {
     const existing = await transaction.memoryBook.findFirst({
       where: { id: req.params.bookId, userId: req.user.id },
-      select: { id: true },
+      select: {
+        id: true,
+        memoryId: true,
+        coverMediaId: true,
+        pages: {
+          select: {
+            media: { select: { mediaId: true } },
+          },
+        },
+      },
     })
     if (!existing) throw new HttpError(404, 'BOOK_NOT_FOUND', 'Memory Book not found.')
 
-    await assertReferencesOwned(transaction, req.user.id, input)
+    const targetMemoryId =
+      input.memoryId === null
+        ? null
+        : input.memoryId === undefined
+          ? existing.memoryId
+          : input.memoryId
+    await assertReferencesOwned(
+      transaction,
+      req.user.id,
+      {
+        coverMediaId:
+          input.coverMediaId === undefined ? existing.coverMediaId : input.coverMediaId,
+        pages:
+          input.pages ||
+          existing.pages.map((page) => ({
+            mediaIds: page.media.map((reference) => reference.mediaId),
+          })),
+      },
+      targetMemoryId,
+    )
     const data = {}
     for (const field of [
       'memoryId',

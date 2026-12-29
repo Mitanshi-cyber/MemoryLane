@@ -15,18 +15,28 @@ import EmptyState from '../components/ui/EmptyState'
 import { useMemories } from '../hooks/useMemories'
 import { getBookTheme } from '../utils/bookGenerator'
 import { getMediaCrossOrigin } from '../services/api'
+import AiMemoryBookCreator from '../components/books/AiMemoryBookCreator'
 
 export default function MemoryBooksPage() {
   const {
+    isRemote,
     memories,
     memoryBooks,
     resolveMedia,
     openMemoryBook,
+    openMemoryBookDraft,
     createBookForMemory,
     deleteMemoryBook,
     openAddModal,
   } = useMemories()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [aiCreatorOpen, setAiCreatorOpen] = useState(false)
+
+  const continueManually = () => {
+    setAiCreatorOpen(false)
+    if (memories.length === 0) openAddModal()
+    else setPickerOpen(true)
+  }
 
   const memoriesWithoutBook = memories.filter(
     (memory) => !memoryBooks.some((book) => book.memoryId === memory.id),
@@ -52,15 +62,25 @@ export default function MemoryBooksPage() {
               </p>
             </div>
           </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => (memories.length === 0 ? openAddModal() : setPickerOpen(true))}
-            className="shrink-0"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.4} />
-            New Book
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {isRemote && (
+              <Button
+                size="sm"
+                onClick={() => setAiCreatorOpen(true)}
+              >
+                <Sparkles className="h-4 w-4" />
+                AI draft
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => (memories.length === 0 ? openAddModal() : setPickerOpen(true))}
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.4} />
+              New Book
+            </Button>
+          </div>
         </div>
 
         {/* Book shelf */}
@@ -71,7 +91,7 @@ export default function MemoryBooksPage() {
             description={
               memories.length === 0
                 ? 'Capture a moment first, then turn its story and photos into a book.'
-                : 'Choose any memory to automatically arrange its photos into a multi-page picture book.'
+                : 'Choose a memory to arrange its original gallery photos into a separate, editable book.'
             }
             actionLabel={memories.length === 0 ? 'Add Your First Memory' : 'Create Memory Book'}
             onAction={() =>
@@ -238,6 +258,17 @@ export default function MemoryBooksPage() {
           </div>
         )}
       </Modal>
+      <AiMemoryBookCreator
+        key={aiCreatorOpen ? 'open' : 'closed'}
+        isOpen={aiCreatorOpen}
+        memories={memories}
+        onClose={() => setAiCreatorOpen(false)}
+        onContinueManually={continueManually}
+        onDraftReady={(draft) => {
+          setAiCreatorOpen(false)
+          openMemoryBookDraft(draft)
+        }}
+      />
     </AppLayout>
   )
 }
